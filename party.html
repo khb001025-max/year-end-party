@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>새해 선물 · Happy New Year 2027</title>
+<meta name="claude:search" content="A pixel-art New Year gift greeting. In a retro computer window the visitor picks one of four cute pixel characters, taps a gift box to open it, and a celebration with confetti shows a warm message welcoming 2027. Four characters hop around palm trees by the sea while a disco ball, planets and music notes bob in 4-step animation. Also known as a Y2K pastel pixel new year card or character-pick gift reveal.">
+
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+  :root { --ink:#2f3fb8; --pink:#ff8fc4; --cream:#fbf6e8; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(#4f86e8, #8fbcf6);
+    display: grid; place-items: center; overflow: hidden;
+    font-family: 'Galmuri11', 'DotGothic16', 'Malgun Gothic', monospace;
+  }
+  /* 이미지 비율(941x1672)을 유지하며 화면에 맞춤. 1cqw = 무대 너비의 1% */
+  #stage {
+    position: relative; container-type: inline-size;
+    width: min(100vw, calc(100vh * 941 / 1672)); aspect-ratio: 941 / 1672;
+    overflow: hidden; image-rendering: pixelated;
+  }
+  #stage canvas { display: block; image-rendering: pixelated; }
+  #bg { width: 100%; height: 100%; }
+  .sp { position: absolute; will-change: transform; }
+  .sp canvas { width: 100%; height: auto; }
+
+  /* ── 4프레임 계단식 움직임 (위·원위치·아래·원위치) ── */
+  @keyframes bob {
+    0%   { transform: translateY(0); }
+    25%  { transform: translateY(calc(var(--a) * -1)); }
+    50%  { transform: translateY(0); }
+    75%  { transform: translateY(var(--a)); }
+  }
+  @keyframes twinkle {
+    0%   { transform: translateY(0) scale(1); }
+    25%  { transform: translateY(calc(var(--a) * -1)) scale(1.18); }
+    50%  { transform: translateY(0) scale(.82); }
+    75%  { transform: translateY(var(--a)) scale(1); }
+  }
+  @keyframes drift {
+    0%   { transform: translate(0, 0); }
+    25%  { transform: translate(var(--a), calc(var(--a) * -1)); }
+    50%  { transform: translate(calc(var(--a) * 2), 0); }
+    75%  { transform: translate(var(--a), var(--a)); }
+  }
+  .bob     { animation: bob var(--d, 1.6s) steps(1, end) infinite; }
+  .twinkle { animation: twinkle var(--d, 1.4s) steps(1, end) infinite; }
+  .drift   { animation: drift var(--d, 4s) steps(1, end) infinite; }
+
+  /* ── 창 안의 초대장 내용 ── */
+  #winTitle {
+    position: absolute; left: 30%; width: 38%; top: 34.6%; height: 3.5%;
+    display: grid; place-items: center; color: #fff; font-size: 3cqw;
+    text-shadow: 0.35cqw 0.35cqw 0 #5a6fe0; letter-spacing: .1cqw; pointer-events: none;
+  }
+  #card {
+    position: absolute; left: 13.9%; top: 38.6%; width: 73.2%; height: 21.3%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.4cqw; color: var(--ink); text-align: center; padding: 1cqw 3cqw;
+  }
+  #card h1 { font-size: 5.6cqw; line-height: 1.15; color: #e0559e; text-shadow: .45cqw .45cqw 0 #ffd3e8; }
+  #card .sub { font-size: 3cqw; line-height: 1.3; }
+  .row { display: flex; align-items: center; gap: 2cqw; font-size: 3.4cqw; line-height: 1.2; }
+  .tag {
+    background: var(--ink); color: #fff; padding: .5cqw 1.6cqw .7cqw; font-size: 2.6cqw;
+    box-shadow: .4cqw .4cqw 0 #a9b5ff;
+  }
+  .btn {
+    margin-top: .6cqw; font: inherit; font-size: 3.2cqw; color: #fff; cursor: pointer;
+    background: var(--pink); border: .6cqw solid var(--ink); padding: .7cqw 4cqw .9cqw;
+    box-shadow: .8cqw .8cqw 0 var(--ink); transition: none;
+  }
+  .btn:hover { background: #ffa6d0; }
+  .btn:active { transform: translate(.6cqw, .6cqw); box-shadow: .2cqw .2cqw 0 var(--ink); }
+
+  /* ── 게임 화면 ── */
+  [hidden] { display: none !important; }
+  .scr { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; }
+  #choices { display: flex; gap: 1.6cqw; align-items: flex-end; }
+  .choice {
+    font: inherit; color: var(--ink); background: none; cursor: pointer; width: 14.6cqw;
+    border: .5cqw solid transparent; padding: .8cqw .6cqw .6cqw;
+    display: flex; flex-direction: column; align-items: center; gap: .6cqw;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .choice .pic { height: 11cqw; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .choice canvas { height: 100%; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+  .choice span { font-size: 2.6cqw; }
+  .choice:hover, .choice:focus-visible { background: #eef0ff; border-color: var(--ink); outline: none; }
+  .choice:hover .pic { --a: .8cqw; animation: bob .5s steps(1, end) infinite; }
+  #giftRow { display: flex; align-items: flex-end; gap: 3cqw; height: 15cqw; }
+  #me canvas { height: 15cqw; width: auto; display: block; image-rendering: pixelated; }
+  #box { width: 15cqw; height: 15cqw; padding: 0; border: 0; background: none; cursor: pointer; animation: jig .8s steps(1, end) infinite; -webkit-tap-highlight-color: transparent; }
+  #box canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #ask { font-size: 3.4cqw; line-height: 1.3; }
+  .clear { background: var(--ink); color: #fff; padding: .4cqw 2cqw .6cqw; font-size: 2.8cqw; box-shadow: .4cqw .4cqw 0 #a9b5ff; }
+  #end h2 { font-size: 4cqw; line-height: 1.2; color: #e0559e; text-shadow: .4cqw .4cqw 0 #ffd3e8; }
+  #end p { font-size: 3cqw; line-height: 1.35; white-space: pre-line; }
+  #end p.gift { font-size: 3.4cqw; }
+  .rev { opacity: 0; animation: pop .5s steps(3, end) var(--t, 0s) forwards; }
+  @keyframes pop {
+    0%   { opacity: 1; transform: scale(.6); }
+    34%  { opacity: 1; transform: scale(1.15); }
+    67%  { opacity: 1; transform: scale(.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .conf { position: absolute; top: -4cqw; width: 3.4cqw; height: 3.4cqw; z-index: 10; pointer-events: none; animation: fall var(--f, 3.5s) steps(16, end) forwards; }
+  .conf canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  @keyframes fall { to { transform: translateY(190cqw); } }
+  .party .char .in { --d: .45s !important; }
+
+  .burst { position: absolute; width: 4cqw; height: 4cqw; pointer-events: none; transition: transform .6s steps(4, end), opacity .6s steps(4, end); }
+  .burst canvas { width: 100%; height: 100%; }
+
+  /* 캐릭터: 바깥은 천천히 산책(4칸), 안쪽은 통통 뛰기/흔들기(4프레임) */
+  @keyframes stroll {
+    0%   { transform: translateX(0); }
+    25%  { transform: translateX(var(--s)); }
+    50%  { transform: translateX(calc(var(--s) * 2)); }
+    75%  { transform: translateX(var(--s)); }
+  }
+  @keyframes hop {
+    0%   { transform: translateY(0) scale(1.05, .94); }
+    25%  { transform: translateY(-3.2cqw) scale(.96, 1.05); }
+    50%  { transform: translateY(-5cqw) scale(1, 1); }
+    75%  { transform: translateY(-1.6cqw) scale(1, 1); }
+  }
+  @keyframes sway {
+    0%   { transform: translateY(0) rotate(-4deg); }
+    25%  { transform: translateY(-1cqw) rotate(0deg); }
+    50%  { transform: translateY(0) rotate(4deg); }
+    75%  { transform: translateY(-1cqw) rotate(0deg); }
+  }
+  @keyframes jig {
+    0%   { transform: translate(-1cqw, 0) rotate(-3deg); }
+    25%  { transform: translate(0, -1.6cqw) rotate(0deg); }
+    50%  { transform: translate(1cqw, 0) rotate(3deg); }
+    75%  { transform: translate(0, -1.6cqw) rotate(0deg); }
+  }
+  .char { position: absolute; }
+  .stroll { animation: stroll var(--sd, 6s) steps(1, end) infinite; }
+  .char .in { transform-origin: 50% 100%; animation: var(--mv) var(--d, .9s) steps(1, end) infinite; }
+  .char .in canvas { width: 100%; height: auto; display: block; }
+  .shadow { position: absolute; left: 12%; right: 12%; bottom: -1.2%; height: 2.4cqw; background: rgba(60, 50, 150, .28); border-radius: 50%; }
+
+  @media (prefers-reduced-motion: reduce) { .bob, .twinkle, .drift, .stroll, .char .in { animation: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <div id="winTitle">newyear_gift.exe</div>
+  <section id="card">
+    <div class="scr" id="pick">
+      <h1 id="title"></h1>
+      <p class="sub" id="msg"></p>
+      <div id="choices"></div>
+    </div>
+    <div class="scr" id="gift" hidden>
+      <p id="ask"></p>
+      <div id="giftRow"><div id="me"></div><button id="box" type="button" aria-label="선물 상자"></button></div>
+      <p class="sub" id="hint"></p>
+    </div>
+    <div class="scr" id="end" hidden>
+      <span class="clear rev" id="tClear" style="--t:0s"></span>
+      <h2 class="rev" id="tEnd1" style="--t:.6s"></h2>
+      <p class="gift rev" id="tEnd2" style="--t:1.4s"></p>
+      <p class="rev" id="tEnd3" style="--t:2.2s"></p>
+      <button class="btn rev" id="again" type="button" style="--t:3s"></button>
+    </div>
+  </section>
+</div>
+
+<script>
+// ───────── 여기만 고치면 문구가 바뀝니다 ─────────
+const TEXT = {
+  title: '새해 선물 도착!',
+  intro: '함께할 친구를 골라주세요',
+  names: ['말랑토끼', '몽실곰', '파랑냥', '구름냥'],   // 토끼 · 곰 · 파란 고양이 · 하늘색 고양이 순서
+  ask: '이(가) 선물을 가져왔어요!',              // 앞에 고른 친구 이름이 붙어요
+  hint: '상자를 눌러 열어보세요 ★',
+  clear: 'FOR YOU ★',
+  end1: '당신은 가장 멋진 햄냥토입니다!',
+  end2: '당신에게 멋진 2027년을 선물합니다 ★',
+  end3: '2026년 너무 수고 많았어요!\n내년에도 혜림이랑 같이 행복하자요!',
+  again: '다시 하기',
+};
+// ─────────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+$('title').textContent = TEXT.title;
+$('msg').textContent = TEXT.intro;
+$('hint').textContent = TEXT.hint;
+$('tClear').textContent = TEXT.clear;
+$('tEnd1').textContent = TEXT.end1;
+$('tEnd2').textContent = TEXT.end2;
+$('tEnd3').textContent = TEXT.end3;
+$('again').textContent = TEXT.again;
+
+// 원본 이미지(941x1672) 좌표 기준. 움직일 요소를 잘라낼 영역
+// sky: 하늘색과 다른 픽셀만 떼어냄 / dark: 진한 파랑(음표)만 떼어냄
+const SPRITES = [
+  { x: 40,  y: 85,  w: 175, h: 195, mode: 'sky',  anim: 'bob',     a: 1.2, d: 1.6, delay: 0 },    // 미러볼
+  { x: 770, y: 145, w: 160, h: 105, mode: 'sky',  anim: 'bob',     a: 1.0, d: 1.8, delay: -.5 },  // 행성
+  { x: 60,  y: 1010,w: 90,  h: 90,  mode: 'dark', anim: 'bob',     a: 1.2, d: 1.4, delay: -.2 },  // 음표
+  { x: 662, y: 1188,w: 80,  h: 70,  mode: 'dark', anim: 'bob',     a: 1.2, d: 1.6, delay: -.9 },
+  { x: 140, y: 1310,w: 62,  h: 62,  mode: 'dark', anim: 'bob',     a: 1.2, d: 1.5, delay: -.6 },
+  // 별 모양(반짝 + 둥실)
+  { x: 45,  y: 55,  w: 35,  h: 35,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.2, delay: -.1 },
+  { x: 168, y: 52,  w: 44,  h: 36,  mode: 'sky', anim: 'twinkle', a: .8, d: 1.6, delay: -.7 },
+  { x: 320, y: 146, w: 60,  h: 60,  mode: 'sky', anim: 'twinkle', a: .8, d: 1.3, delay: -.4 },
+  { x: 866, y: 82,  w: 38,  h: 38,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.5, delay: -1 },
+  { x: 185, y: 280, w: 52,  h: 54,  mode: 'sky', anim: 'twinkle', a: .8, d: 1.4, delay: -.3 },
+  { x: 750, y: 293, w: 54,  h: 54,  mode: 'sky', anim: 'twinkle', a: .8, d: 1.7, delay: -.8 },
+  { x: 803, y: 420, w: 40,  h: 40,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.2, delay: -.5 },
+  { x: 88,  y: 481, w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.5, delay: -.2 },
+  { x: 536, y: 483, w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.3, delay: -.9 },
+  { x: 43,  y: 595, w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.6, delay: -.6 },
+  { x: 833, y: 628, w: 56,  h: 68,  mode: 'sky', anim: 'twinkle', a: .8, d: 1.4, delay: -.1 },
+  { x: 58,  y: 756, w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.5, delay: -.7 },
+  { x: 856, y: 775, w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.2, delay: -.4 },
+  { x: 874, y: 898, w: 38,  h: 38,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.6, delay: -1 },
+  { x: 206, y: 1059,w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.3, delay: -.3 },
+  { x: 708, y: 1073,w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.5, delay: -.8 },
+  { x: 620, y: 1103,w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.4, delay: -.5 },
+  { x: 368, y: 1158,w: 34,  h: 34,  mode: 'sky', anim: 'twinkle', a: .7, d: 1.2, delay: -.2 },
+];
+
+const stage = document.getElementById('stage');
+const bg = document.getElementById('bg');
+const BASE_W = 941, BASE_H = 1672;
+
+function place_(el, x, y, w) {
+  el.style.left = (x / BASE_W * 100) + '%';
+  el.style.top = (y / BASE_H * 100) + '%';
+  el.style.width = (w / BASE_W * 100) + '%';
+}
+function wrap(cv, x, y, w, s) {
+  const el = document.createElement('div');
+  el.className = 'sp ' + s.anim;
+  place_(el, x, y, w);
+  el.style.setProperty('--a', s.a + 'cqw');
+  el.style.setProperty('--d', s.d + 's');
+  el.style.animationDelay = s.delay + 's';
+  el.appendChild(cv);
+  stage.appendChild(el);
+}
+
+/* 이미지에서 요소를 오려내 별도 레이어로 만들고, 빈 자리는 배경으로 메운다 */
+function cutSprites(img) {
+  const k = img.naturalWidth / BASE_W;
+  bg.width = img.naturalWidth; bg.height = img.naturalHeight;
+  const g = bg.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0);
+
+  for (const s of SPRITES) {
+    const x = Math.round(s.x * k), y = Math.round(s.y * k), w = Math.round(s.w * k), h = Math.round(s.h * k);
+    const src = g.getImageData(x, y, w, h), d = src.data;
+    let mask = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++) {
+      const r0 = d[j * w * 4], g0 = d[j * w * 4 + 1], b0 = d[j * w * 4 + 2]; // 이 줄의 왼쪽 끝 = 하늘색
+      for (let i = 0; i < w; i++) {
+        const p = (j * w + i) * 4, r = d[p], gg = d[p + 1], b = d[p + 2];
+        if (s.mode === 'sky') mask[j * w + i] = Math.hypot(r - r0, gg - g0, b - b0) > 30 ? 1 : 0;
+        else mask[j * w + i] = (r < 140 && gg < 140 && b > 120) ? 1 : 0;
+      }
+    }
+    // 테두리 번짐 방지를 위해 한 칸 확장
+    const grow = new Uint8Array(mask);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (mask[j * w + i]) {
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const jj = j + dj, ii = i + di;
+        if (jj >= 0 && jj < h && ii >= 0 && ii < w) grow[jj * w + ii] = 1;
+      }
+    }
+    // 스프라이트 레이어
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cg = cv.getContext('2d'), out = cg.createImageData(w, h);
+    for (let n = 0; n < w * h; n++) if (grow[n]) {
+      out.data.set(d.subarray(n * 4, n * 4 + 4), n * 4);
+      if (!mask[n]) out.data[n * 4 + 3] = 0; // 확장분은 투명(구멍만 메움)
+    }
+    cg.putImageData(out, 0, 0);
+    // 배경 메우기
+    if (s.mode === 'sky') {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (grow[j * w + i])
+        for (let c = 0; c < 3; c++) d[(j * w + i) * 4 + c] = d[j * w * 4 + c];
+    } else {
+      let hole = grow.slice();
+      for (let pass = 0; pass < 8; pass++) {
+        const next = hole.slice();
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (hole[j * w + i]) {
+          let sr = 0, sg = 0, sb = 0, n = 0;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const ii = i + di, jj = j + dj;
+            if (ii < 0 || jj < 0 || ii >= w || jj >= h || hole[jj * w + ii]) continue;
+            const q = (jj * w + ii) * 4; sr += d[q]; sg += d[q + 1]; sb += d[q + 2]; n++;
+          }
+          if (n) { const p = (j * w + i) * 4; d[p] = sr / n; d[p + 1] = sg / n; d[p + 2] = sb / n; next[j * w + i] = 0; }
+        }
+        hole = next;
+      }
+    }
+    g.putImageData(src, x, y);
+    wrap(cv, s.x, s.y, s.w, s);
+  }
+}
+
+/* ───── 픽셀 별 / 행성을 직접 그려서 하늘을 더 채움 ───── */
+function pixelStar(color) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 9;
+  const c = cv.getContext('2d'); c.fillStyle = color;
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+    const dx = Math.abs(i - 4), dy = Math.abs(j - 4);
+    if ((dx === 0 || dy === 0) || (dx === 1 && dy === 1)) c.fillRect(i, j, 1, 1);
+  }
+  return cv;
+}
+function pixelPlanet(body, shade, ring) {
+  const W = 22, H = 16, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), cx = 11, cy = 8, R = 5.2, th = -0.35;
+  const onRing = (i, j) => {
+    const x = (i + .5 - cx) * Math.cos(th) + (j + .5 - cy) * Math.sin(th);
+    const y = -(i + .5 - cx) * Math.sin(th) + (j + .5 - cy) * Math.cos(th);
+    const v = (x * x) / 100 + (y * y) / 6.5; return Math.abs(v - 1) < 0.22 ? y : null;
+  };
+  const put = (i, j, col) => { c.fillStyle = col; c.fillRect(i, j, 1, 1); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const y = onRing(i, j); if (y !== null && y < 0) put(i, j, ring); }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dd = Math.hypot(i + .5 - cx, j + .5 - cy);
+    if (dd <= R) put(i, j, (i + j > cx + cy + 2) ? shade : body);
+  }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const y = onRing(i, j); if (y !== null && y >= 0) put(i, j, ring); }
+  return cv;
+}
+(function extras() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const colors = ['#ffffff', '#fff3b0', '#ffc2e2', '#dfe8ff'];
+  for (let n = 0; n < 22; n++) {
+    let x, y, ok;
+    do { // 창(13~88%, 33~61%)과 바닥(66%~)은 피함
+      x = 20 + rnd() * 880; y = 40 + rnd() * 1130;
+      ok = !(x > 100 && x < 840 && y > 540 && y < 1030) && y < 1100;
+    } while (!ok);
+    const cv = pixelStar(colors[n % colors.length]), size = 14 + Math.floor(rnd() * 3) * 6;
+    wrap(cv, x, y, size, { anim: 'twinkle', a: .6, d: 1.1 + rnd() * .8, delay: -rnd() * 2 });
+  }
+  wrap(pixelPlanet('#ffd28a', '#f0a45f', '#ffffff'), 20, 480, 80, { anim: 'drift', a: .9, d: 3.2, delay: 0 });
+  wrap(pixelPlanet('#c9a6ff', '#9a79e8', '#fff3b0'), 858, 1010, 70, { anim: 'drift', a: .9, d: 3.6, delay: -1.3 });
+  wrap(pixelPlanet('#9be8c0', '#5cc79a', '#ffffff'), 350, 1000, 56, { anim: 'drift', a: .8, d: 3.0, delay: -.7 });
+})();
+
+const img = new Image();
+img.onload = () => cutSprites(img);
+img.src = 'bg.webp';
+
+/* ───── 하단 캐릭터 4마리 ───── */
+// 가장자리와 이어진 흰 배경만 투명하게 만든다 (캐릭터 몸통의 흰색은 유지)
+// gap: 윤곽선이 끊겨 있어도 몸통이 투명해지지 않도록 윤곽선을 gap 픽셀만큼 두껍게 보고 채움
+function clearBg(im, gap = 0) {
+  const W = im.naturalWidth, H = im.naturalHeight;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const id = g.getImageData(0, 0, W, H), d = id.data;
+  const isBg = n => Math.min(d[n * 4], d[n * 4 + 1], d[n * 4 + 2]) > 215;
+  const block = new Uint8Array(W * H);
+  if (gap) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isBg(y * W + x)) {
+    for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) block[yy * W + xx] = 1;
+    }
+  }
+  const seen = new Uint8Array(W * H), stack = [];
+  const push = (x, y) => { const n = y * W + x; if (!seen[n] && !block[n] && isBg(n)) { seen[n] = 1; stack.push(n); } };
+  for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
+  for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+  while (stack.length) {
+    const n = stack.pop(), x = n % W, y = (n / W) | 0;
+    d[n * 4 + 3] = 0;
+    if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y);
+    if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1);
+  }
+  for (let k = 0; k < gap; k++) {   // 윤곽선 두께만큼 남은 흰 테두리 걷어내기
+    const del = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const n = y * W + x; if (d[n * 4 + 3] === 0 || !isBg(n)) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H && d[(yy * W + xx) * 4 + 3] === 0) { del.push(n); dy = 2; break; }
+      }
+    }
+    for (const n of del) d[n * 4 + 3] = 0;
+  }
+  g.putImageData(id, 0, 0);
+  return { c, d, W, H };
+}
+function cropCanvas(r, x0, x1) {
+  let y0 = r.H, y1 = 0, xa = r.W, xb = 0;
+  for (let y = 0; y < r.H; y++) for (let x = x0; x < x1; x++) if (r.d[(y * r.W + x) * 4 + 3]) {
+    y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); xa = Math.min(xa, x); xb = Math.max(xb, x + 1);
+  }
+  const o = document.createElement('canvas'); o.width = xb - xa; o.height = y1 - y0;
+  o.getContext('2d').drawImage(r.c, xa, y0, xb - xa, y1 - y0, 0, 0, xb - xa, y1 - y0);
+  return o;
+}
+// df: x(왼쪽), w(너비), feet(발 위치 y), z(앞뒤), mv(움직임), d(프레임 길이), s(산책 거리), sd(산책 주기), t(시작 지연)
+const charSprites = {};
+function mountChar(cv, df) {
+  const cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height;
+  cp.getContext('2d').drawImage(cv, 0, 0);
+  charSprites[df.key] = cp;                       // 캐릭터 선택 화면에서 쓸 복사본
+  if (Object.keys(charSprites).length === 4) buildPicker();
+  const el = document.createElement('div'); el.className = 'char stroll';
+  el.style.left = (df.x / BASE_W * 100) + '%';
+  el.style.bottom = ((BASE_H - df.feet) / BASE_H * 100) + '%';
+  el.style.width = (df.w / BASE_W * 100) + '%';
+  el.style.zIndex = df.z;
+  el.style.setProperty('--s', df.s); el.style.setProperty('--sd', df.sd);
+  el.style.animationDelay = (-df.t) + 's';
+  const sh = document.createElement('div'); sh.className = 'shadow';
+  const inn = document.createElement('div'); inn.className = 'in';
+  inn.style.setProperty('--mv', df.mv); inn.style.setProperty('--d', df.d);
+  inn.style.animationDelay = (-df.t / 3) + 's';
+  inn.appendChild(cv); el.append(sh, inn); stage.appendChild(el);
+}
+function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = src; }); }
+
+// 앞줄: chars.png(토끼+곰) / 뒷줄: cat.png, snow.png
+loadImg('chars.png').then(im => {
+  const r = clearBg(im), { d, W, H } = r;
+  const col = x => { for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3]) return true; return false; };
+  const runs = []; let start = -1;
+  for (let x = 0; x <= W; x++) {
+    const on = x < W && col(x);
+    if (on && start < 0) start = x;
+    if (!on && start >= 0) { runs.push([start, x]); start = -1; }
+  }
+  const merged = [];
+  for (const q of runs) { const l = merged[merged.length - 1]; if (l && q[0] - l[1] < W * 0.04) l[1] = q[1]; else merged.push([...q]); }
+  const parts = merged.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])).slice(0, 2).sort((a, b) => a[0] - b[0]);
+  const defs = [
+    { key: 'rabbit', x: 330, w: 150, feet: 1640, z: 3, mv: 'hop',  d: '.9s',  s: '-2cqw', sd: '6s', t: 0 },   // 토끼
+    { key: 'bear',   x: 500, w: 132, feet: 1640, z: 3, mv: 'sway', d: '1.1s', s: '2cqw',  sd: '7s', t: 1.5 }, // 곰
+  ];
+  parts.forEach((p, i) => mountChar(cropCanvas(r, p[0], p[1]), defs[i]));
+});
+loadImg('cat.png').then(im => {
+  const r = clearBg(im);
+  mountChar(cropCanvas(r, 0, r.W), { key: 'cat', x: 215, w: 112, feet: 1582, z: 1, mv: 'hop', d: '1.2s', s: '2cqw', sd: '6s', t: 2.2 });
+});
+loadImg('snow.png').then(im => {
+  const r = clearBg(im, 2);
+  mountChar(cropCanvas(r, 0, r.W), { key: 'snow', x: 610, w: 112, feet: 1582, z: 1, mv: 'jig', d: '1s', s: '-2cqw', sd: '7s', t: .7 });
+});
+
+/* ───── 참석 버튼 ───── */
+const colors_ = ['#fff3b0', '#ffc2e2', '#ffffff', '#c9d6ff'];
+
+// 화면(clientX, clientY) 좌표에서 별이 사방으로 퍼짐
+function burst(cx, cy, n = 12, reach = 1) {
+  const sr = stage.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('div'); b.className = 'burst';
+    b.appendChild(pixelStar(colors_[i % colors_.length]));
+    b.style.left = ((cx - sr.left) / sr.width * 100 - 2) + '%';
+    b.style.top = ((cy - sr.top) / sr.height * 100 - 1) + '%';
+    stage.appendChild(b);
+    const ang = i / n * Math.PI * 2, dist = (14 + (i % 3) * 6) * reach;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      b.style.transform = `translate(${Math.cos(ang) * dist}cqw, ${Math.sin(ang) * dist * .8}cqw)`; b.style.opacity = 0;
+    }));
+    setTimeout(() => b.remove(), 700);
+  }
+}
+function confetti(ms = 7000) {
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    if (performance.now() - t0 > ms) return clearInterval(iv);
+    for (let k = 0; k < 2; k++) {
+      const c = document.createElement('div'); c.className = 'conf';
+      c.appendChild(pixelStar(colors_[(Math.random() * colors_.length) | 0]));
+      c.style.left = (Math.random() * 96) + '%';
+      c.style.setProperty('--f', (2.8 + Math.random() * 1.6) + 's');
+      stage.appendChild(c); setTimeout(() => c.remove(), 4600);
+    }
+  }, 160);
+}
+
+/* ───── 캐릭터 고르고 선물 받기 ───── */
+const screens = { pick: $('pick'), gift: $('gift'), end: $('end') };
+const show = name => { for (const k in screens) screens[k].hidden = k !== name; };
+const ORDER = ['rabbit', 'bear', 'cat', 'snow'];
+const copyCv = src => {
+  const o = document.createElement('canvas'); o.width = src.width; o.height = src.height;
+  o.getContext('2d').drawImage(src, 0, 0); return o;
+};
+const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
+
+// 16x16 도트 선물 상자 (open: 뚜껑이 열린 모습)
+function giftBox(open) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  const c = cv.getContext('2d'), R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const ink = '#2f3fb8', gold = '#ffd54a';
+  R(2, 8, 12, 7, ink); R(3, 9, 10, 5, '#ff8fc4'); R(7, 8, 2, 7, ink); R(7, 9, 2, 5, gold);
+  const ox = open ? 1 : 0, oy = open ? -5 : 0;
+  R(1 + ox, 5 + oy, 14, 4, ink); R(2 + ox, 6 + oy, 12, 2, '#ffb3d9'); R(7 + ox, 5 + oy, 2, 4, ink); R(7 + ox, 6 + oy, 2, 2, gold);
+  if (open) { R(7, 3, 2, 5, '#fff3b0'); R(5, 5, 6, 1, '#fff3b0'); }
+  else { R(4, 2, 4, 3, ink); R(5, 3, 2, 1, gold); R(8, 2, 4, 3, ink); R(9, 3, 2, 1, gold); }
+  return cv;
+}
+
+function buildPicker() {
+  const wrap = $('choices'); wrap.replaceChildren();
+  ORDER.forEach((key, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'choice';
+    const pic = document.createElement('div'); pic.className = 'pic'; pic.appendChild(copyCv(charSprites[key]));
+    const nm = document.createElement('span'); nm.textContent = TEXT.names[i];
+    b.append(pic, nm);
+    b.addEventListener('click', () => pickChar(i));
+    wrap.appendChild(b);
+  });
+}
+function pickChar(i) {
+  const name = TEXT.names[i];
+  $('me').replaceChildren(copyCv(charSprites[ORDER[i]]));
+  $('ask').textContent = name + TEXT.ask.replace('이(가)', josa(name, '이', '가'));
+  resetBox(); show('gift');
+}
+function resetBox() { const b = $('box'); b.disabled = false; b.style.animation = ''; b.replaceChildren(giftBox(false)); }
+function openBox() {
+  const b = $('box'); if (b.disabled) return; b.disabled = true; b.style.animation = 'none';
+  b.replaceChildren(giftBox(true));
+  const r = b.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 3, 12, 1);
+  setTimeout(finish, 1000);
+}
+function finish() {
+  show('end'); stage.classList.add('party');
+  const c = $('card').getBoundingClientRect();
+  [0, 350, 700].forEach((t, i) => setTimeout(() =>
+    burst(c.left + c.width * (.2 + .3 * i), c.top + c.height * .5, 14, 1.6), t));
+  confetti();
+}
+$('box').addEventListener('click', openBox);
+$('again').addEventListener('click', () => { stage.classList.remove('party'); show('pick'); });
+</script>
+</body>
+</html>
